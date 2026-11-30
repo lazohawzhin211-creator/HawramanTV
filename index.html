@@ -16,14 +16,14 @@
   .top-row img { height: 40px; width: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); border: 2px solid #d4af37; }
   .top-row h1 { font-size: 20px; font-weight: 800; color: #d4af37; letter-spacing: 1px; }
   
-  .search-box { width: 100%; padding: 10px 15px; border-radius: 20px; border: 1px solid #1a2a5c; background: #11224e; color: white; font-size: 14px; outline: none; }
+  .search-box { width: 100%; padding: 10px 15px; border-radius: 20px; border: 1px solid #1a2a5c; background: #11224e; color: white; font-size: 14px; outline: none; font-family: inherit; }
   .search-box::placeholder { color: #8899bb; }
 
   .tabs-container { padding: 10px 16px 0; background: #0a1128; }
   .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; background: #11224e; color: #8899bb; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: 0.2s; }
-  .tab.active { background: #d4af37; color: #0a1128; font-weight: bold; }
+  .tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; background: #11224e; color: #8899bb; font-size: 14px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; }
+  .tab.active { background: #d4af37; color: #0a1128; }
 
   /* 3 Columns Grid */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
@@ -32,7 +32,7 @@
   .channel:active { transform: scale(0.97); background: #162b5e; }
   .channel img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #0a1128; margin-bottom: 8px; }
   .channel .name { font-size: 11px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 28px; color: #e0e6f8; }
-  .channel .cat { font-size: 9px; color: #8899bb; margin-top: 4px; text-transform: uppercase; }
+  .channel .cat { font-size: 10px; color: #8899bb; margin-top: 4px; font-weight: bold; }
 
   .player-overlay { position: fixed; inset: 0; z-index: 200; background: #000; display: none; flex-direction: column; }
   .player-overlay.open { display: flex; }
@@ -52,7 +52,7 @@
   .spinner { width: 36px; height: 36px; border: 3px solid #1a2a5c; border-top-color: #d4af37; border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   
-  .empty { text-align: center; padding: 60px 20px; color: #8899bb; font-size: 14px; grid-column: span 3; }
+  .empty { text-align: center; padding: 60px 20px; color: #8899bb; font-size: 16px; grid-column: span 3; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -62,7 +62,7 @@
     <img src="logo.jpg" alt="Logo">
     <h1>HAWRAMAN TV</h1>
   </div>
-  <input type="text" id="searchInput" class="search-box" placeholder="Search channels...">
+  <input type="text" id="searchInput" class="search-box" placeholder="گەڕان بۆ فیلم، زنجیرە، یان کەناڵ...">
 </div>
 
 <div class="tabs-container">
@@ -80,21 +80,24 @@
     <video id="video" controls playsinline webkit-playsinline></video>
     <div class="loading" id="loading"><div class="spinner"></div></div>
     <div class="error-msg" id="errorMsg">
-      <p>⚠️ Channel unavailable</p>
-      <button id="retryBtn">Retry</button>
+      <p>⚠️ کەناڵەکە کار ناکات</p>
+      <button id="retryBtn">دووبارە هەوڵبدەرەوە</button>
     </div>
   </div>
 </div>
 
 <script>
-// ONLY YOUR KURDISH LINK + WORLDWIDE MOVIES
+// Kurdish (Kur), Sports, Movies, Series, Kids
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
-  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' }
+  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
+  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' },
+  { url: 'https://iptv-org.github.io/iptv/categories/series.m3u', label: 'Drama' },
+  { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', label: 'Kids' }
 ];
 
 let channels = [];
-let activeTab = 'All';
+let activeTab = 'کوردی'; // Start on Kurdish
 let searchQuery = '';
 let hls = null;
 let currentChannel = null;
@@ -104,6 +107,25 @@ const overlay = document.getElementById('overlay');
 const loading = document.getElementById('loading');
 const errorMsg = document.getElementById('errorMsg');
 const playerTitle = document.getElementById('playerTitle');
+
+// Translate to Kurdish letters
+const kurdishTranslations = {
+  'Kurdish': 'کوردی',
+  'Sports': 'وەرزش',
+  'Movies': 'فیلمەکان',
+  'Drama': 'دراما و زنجیرە',
+  'Kids': 'منداڵان',
+  'News': 'هەواڵ',
+  'Music': 'موزیک',
+  'Entertainment': 'خۆشی',
+  'Documentary': 'دۆکیومێنتاری',
+  'General': 'گشتی',
+  'All': 'هەموو'
+};
+
+function translateCat(cat) {
+  return kurdishTranslations[cat] || cat;
+}
 
 function parseM3U(text, fallbackLabel) {
   const lines = text.split('\n');
@@ -122,9 +144,15 @@ function parseM3U(text, fallbackLabel) {
       current.name = commaIdx > -1 ? line.substring(commaIdx + 1).trim() : 'Unknown';
       current.logo = attrs['tvg-logo'] || '';
       
-      // For Kurdish, grab the specific group (News, Sports, etc.). For Movies, just say "Movies".
       let rawCat = attrs['group-title'] || fallbackLabel;
-      current.group = (fallbackLabel === 'Kurdish') ? rawCat.split(';')[0] : 'Movies';
+      let cleanCat = rawCat.split(';')[0]; 
+      
+      if (fallbackLabel === 'Sports') cleanCat = 'Sports';
+      if (fallbackLabel === 'Movies') cleanCat = 'Movies';
+      if (fallbackLabel === 'Drama') cleanCat = 'Drama';
+      if (fallbackLabel === 'Kids') cleanCat = 'Kids';
+      
+      current.group = translateCat(cleanCat);
       
     } else if (!line.startsWith('#') && current) {
       current.url = line;
@@ -135,23 +163,22 @@ function parseM3U(text, fallbackLabel) {
   return result;
 }
 
-// MAGIC FUNCTION: Tests if the channel actually works before showing it
+// Test only Kurdish channels to save time
 async function checkStreamWorking(url) {
   try {
-    // We ping the stream for 3 seconds. If it doesn't respond, we mark it as dead.
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
     const response = await fetch(url, { method: 'HEAD', signal: controller.signal });
     clearTimeout(timeoutId);
     return response.ok; 
   } catch (error) {
-    return false; // If it fails or times out, it's dead
+    return false; 
   }
 }
 
 async function loadAll() {
   const grid = document.getElementById('grid');
-  grid.innerHTML = '<div class="empty">Testing Kurdish channels... Please wait.</div>';
+  grid.innerHTML = '<div class="empty">تاقیکردنەوەی کەناڵەکان... تکایە چاوەڕێ بکە</div>';
   
   for (const pl of PLAYLISTS) {
     try {
@@ -163,7 +190,6 @@ async function loadAll() {
     } catch (e) { console.warn('Failed', pl.url, e); }
   }
   
-  // Remove duplicates
   const seen = new Set();
   channels = channels.filter(ch => {
     if (seen.has(ch.url)) return false;
@@ -176,150 +202,29 @@ async function loadAll() {
   renderTabs();
   renderGrid();
   
-  // TEST KURDISH CHANNELS ONLY
   const workingChannels = [];
   for (const ch of channels) {
-    if (ch.sourceLabel === 'Movies') {
-       workingChannels.push(ch); // Keep all movies (testing thousands takes too long)
-    } else {
-       // Check if Kurdish channel is alive
+    if (ch.sourceLabel === 'کوردی') {
        const isWorking = await checkStreamWorking(ch.url);
-       if (isWorking) {
-         workingChannels.push(ch);
-       }
+       if (isWorking) workingChannels.push(ch);
+    } else {
+       workingChannels.push(ch);
     }
   }
   
-  channels = workingChannels; // Replace list with only working ones
+  channels = workingChannels; 
   renderTabs();
   renderGrid();
 }
 
 function renderTabs() {
   const tabsEl = document.getElementById('tabs');
-  const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))].sort();
-  const priority = ['Kurdish', 'Movies', 'News', 'Sports', 'Kids', 'Music'];
+  const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))];
   
-  // Clean up tab names
-  const sortedCats = ['All', ...priority.filter(c => uniqueCats.includes(c)), ...uniqueCats.filter(c => !priority.includes(c))];
+  // Priority order (Kurdish first), 'All' (هەموو) at the END
+  const priority = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'هەواڵ', 'موزیک', 'خۆشی'];
   
-  tabsEl.innerHTML = '';
-  sortedCats.forEach(cat => {
-    const btn = document.createElement('button');
-    btn.className = 'tab' + (cat === activeTab ? ' active' : '');
-    btn.textContent = cat;
-    btn.onclick = () => { activeTab = cat; renderGrid(); };
-    tabsEl.appendChild(btn);
-  });
-}
-
-function renderGrid() {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
+  let sortedCats = [...priority.filter(c => uniqueCats.includes(c))];
   
-  let filtered = activeTab === 'All' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
-  
-  if (searchQuery) {
-    filtered = filtered.filter(ch => ch.name.toLowerCase().includes(searchQuery.toLowerCase()));
-  }
-
-  document.querySelectorAll('.tab').forEach(btn => {
-    btn.classList.toggle('active', btn.textContent === activeTab);
-  });
-
-  if (filtered.length === 0) {
-    grid.innerHTML = '<div class="empty">No working channels found in this category.</div>';
-    return;
-  }
-  
-  const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%23101e44"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
-  
-  filtered.forEach(ch => {
-    const div = document.createElement('div');
-    div.className = 'channel';
-    div.onclick = () => openChannel(ch);
-    
-    const img = document.createElement('img');
-    img.src = ch.logo || placeholder;
-    img.onerror = () => { img.src = placeholder; };
-    img.loading = 'lazy';
-    
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = ch.name;
-    
-    const cat = document.createElement('div');
-    cat.className = 'cat';
-    cat.textContent = ch.sourceLabel;
-    
-    div.appendChild(img);
-    div.appendChild(name);
-    div.appendChild(cat);
-    grid.appendChild(div);
-  });
-}
-
-document.getElementById('searchInput').addEventListener('input', (e) => {
-  searchQuery = e.target.value;
-  renderGrid();
-});
-
-function openChannel(ch) {
-  currentChannel = ch;
-  playerTitle.textContent = ch.name;
-  overlay.classList.add('open');
-  errorMsg.classList.remove('show');
-  loading.classList.add('show');
-  playStream(ch.url);
-}
-
-function playStream(url) {
-  if (hls) { hls.destroy(); hls = null; }
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  errorMsg.classList.remove('show');
-  loading.classList.add('show');
-
-  if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = url;
-    video.play().then(() => loading.classList.remove('show')).catch(handleError);
-  } else if (Hls.isSupported()) {
-    hls = new Hls({ maxBufferLength: 20, manifestLoadingTimeOut: 10000 });
-    hls.loadSource(url);
-    hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      video.play().then(() => loading.classList.remove('show')).catch(handleError);
-    });
-    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) handleError(); });
-  } else { handleError(); }
-
-  setTimeout(() => {
-    if (loading.classList.contains('show') && video.readyState < 2) handleError();
-  }, 15000);
-}
-
-function handleError() {
-  loading.classList.remove('show');
-  errorMsg.classList.add('show');
-}
-
-document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
-
-document.getElementById('closeBtn').onclick = () => {
-  overlay.classList.remove('open');
-  if (hls) { hls.destroy(); hls = null; }
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  errorMsg.classList.remove('show');
-  loading.classList.remove('show');
-};
-
-video.addEventListener('playing', () => loading.classList.remove('show'));
-video.addEventListener('error', handleError);
-
-loadAll();
-</script>
-</body>
-</html>
+  uniqueCats.forEach(c => {
+    if (!sortedCats.includes(c) && c !== 'هەموو') sortedCats.push(c);
