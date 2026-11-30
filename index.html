@@ -24,6 +24,9 @@
   .top-right { display: flex; gap: 15px; background: rgba(17, 34, 78, 0.6); padding: 10px 15px; border-radius: 20px; border: 1px solid rgba(212, 175, 55, 0.2); align-items: center; }
   .top-right svg { width: 20px; height: 20px; fill: #d4af37; }
   .time { color: #d4af37; font-weight: bold; font-size: 16px; }
+  
+  /* Trial Timer */
+  .timer-badge { background: #e50914; color: white; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; margin-left: 10px; }
 
   /* Section Titles */
   .section-title { font-size: 22px; font-weight: bold; color: #d4af37; padding: 10px 20px; }
@@ -83,95 +86,213 @@
   video { width: 100%; height: 100%; object-fit: contain; }
   .error-msg { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(10, 17, 40, 0.95); text-align: center; }
   .error-msg button { margin-top: 15px; padding: 10px 20px; border-radius: 20px; border: 1px solid #d4af37; background: transparent; color: #d4af37; font-weight: bold; }
+
+  /* AUTH SCREEN (LOGIN & PAYWALL) */
+  .auth-overlay { position: fixed; inset: 0; background: #0a1128; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-box { background: #11224e; border: 2px solid #d4af37; border-radius: 20px; padding: 30px 20px; max-width: 400px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+  .auth-box h2 { color: #d4af37; margin-bottom: 10px; font-size: 24px; }
+  .auth-box p { color: #8899bb; font-size: 14px; margin-bottom: 20px; }
+  .auth-box input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #d4af37; background: #0a1128; color: #fff; text-align: center; font-size: 16px; margin-bottom: 15px; outline: none; }
+  
+  /* Buttons */
+  .btn-google { background: #db4437; color: white; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; border: none; margin-bottom: 10px; cursor: pointer; }
+  .btn-apple { background: #000; color: white; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; border: 1px solid #333; margin-bottom: 10px; cursor: pointer; }
+  .btn-email { background: #d4af37; color: #0a1128; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; border: none; margin-bottom: 10px; cursor: pointer; }
+  .btn-pay { display: block; background: #d4af37; color: #0a1128; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-bottom: 15px; cursor: pointer; }
 </style>
 </head>
 <body>
 
-<div class="top-bar">
-  <img src="logo.jpg" alt="Logo">
-  <div class="top-right">
-    <span class="time" id="clock">20:14</span>
-    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-    <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+<!-- 1. LOGIN SCREEN -->
+<div class="auth-overlay" id="loginScreen">
+  <div class="auth-box">
+    <img src="logo.jpg" style="width:80px; height:80px; border-radius:50%; border:2px solid #d4af37; margin-bottom:15px;">
+    <h2>Welcome to Hawraman TV</h2>
+    <p>Sign in to start your 2-Hour Free Trial.</p>
+    <button class="btn-google" onclick="loginUser('Google')">Sign in with Google</button>
+    <button class="btn-apple" onclick="loginUser('Apple')">Sign in with Apple</button>
+    <p style="margin: 15px 0 10px; color:#fff;">Or use Email:</p>
+    <input type="email" id="emailInput" placeholder="Enter your email">
+    <button class="btn-email" onclick="loginUser('Email')">Continue with Email</button>
   </div>
 </div>
 
-<!-- HOME VIEW -->
-<div id="home-view">
-  <div class="section-title">Live Channels</div>
-  <div class="featured-grid">
-    <div class="featured-card" onclick="openFeatured('Ava')"><div class="live-tag">LIVE</div><img src="ava.jpg" onerror="this.src='logo.jpg'"><span>Ava</span></div>
-    <div class="featured-card" onclick="openFeatured('Rudaw')"><div class="live-tag">LIVE</div><img src="rudaw.jpg" onerror="this.src='logo.jpg'"><span>Rudaw</span></div>
-    <div class="featured-card" onclick="openFeatured('K24')"><div class="live-tag">LIVE</div><img src="k24.jpg" onerror="this.src='logo.jpg'"><span>K24</span></div>
-    <div class="featured-card" onclick="openFeatured('Channel 8')"><div class="live-tag">LIVE</div><img src="ch8.jpg" onerror="this.src='logo.jpg'"><span>Channel 8</span></div>
+<!-- 2. PAYWALL SCREEN -->
+<div class="auth-overlay" id="paywallScreen" style="display:none;">
+  <div class="auth-box">
+    <img src="logo.jpg" style="width:80px; height:80px; border-radius:50%; border:2px solid #d4af37; margin-bottom:15px;">
+    <h2>Free Trial Ended</h2>
+    <p>Your 2-hour trial has expired. Subscribe to keep watching.</p>
+    
+    <!-- REPLACE THIS LINK WITH YOUR PAYMENT LINK -->
+    <a href="https://your-payment-link-here.com" target="_blank" class="btn-pay">Subscribe for $5 / Month</a>
+    
+    <p style="margin-bottom:10px;">Already paid? Enter your code:</p>
+    <input type="text" id="accessCode" placeholder="Enter Code">
+    <button onclick="verifyCode()" class="btn-pay">Unlock Premium</button>
   </div>
+</div>
 
-  <div class="section-title">Continue Watching</div>
-  <div class="banner" onclick="openFeatured('Kurdsat')">
-    <div class="banner-content">
-      <div class="banner-logo">Kurdsat</div>
-      <div class="banner-title">Live Broadcast</div>
-      <div class="banner-sub">LIVE • 24/7</div>
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none;">
+  <div class="top-bar">
+    <img src="logo.jpg" alt="Logo">
+    <div class="top-right">
+      <span class="time" id="clock">20:14</span>
+      <span class="timer-badge" id="trialBadge">Trial: 2h 0m</span>
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
     </div>
-    <div class="banner-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Resume</div>
   </div>
-</div>
 
-<!-- LIVE GRID VIEW -->
-<div class="live-view" id="live-view">
-  <input type="text" id="searchInput" class="search-box" placeholder="گەڕان بۆ کەناڵ... (Search)">
-  <div class="tabs" id="tabs"></div>
-  <div class="channel-grid" id="channel-grid"></div>
-</div>
+  <!-- HOME VIEW -->
+  <div id="home-view">
+    <div class="section-title">Live Channels</div>
+    <div class="featured-grid">
+      <div class="featured-card" onclick="openFeatured('Ava')"><div class="live-tag">LIVE</div><img src="ava.jpg" onerror="this.src='logo.jpg'"><span>Ava</span></div>
+      <div class="featured-card" onclick="openFeatured('Rudaw')"><div class="live-tag">LIVE</div><img src="rudaw.jpg" onerror="this.src='logo.jpg'"><span>Rudaw</span></div>
+      <div class="featured-card" onclick="openFeatured('K24')"><div class="live-tag">LIVE</div><img src="k24.jpg" onerror="this.src='logo.jpg'"><span>K24</span></div>
+      <div class="featured-card" onclick="openFeatured('Channel 8')"><div class="live-tag">LIVE</div><img src="ch8.jpg" onerror="this.src='logo.jpg'"><span>Channel 8</span></div>
+    </div>
+    <div class="section-title">Continue Watching</div>
+    <div class="banner" onclick="openFeatured('Kurdsat')">
+      <div class="banner-content">
+        <div class="banner-logo">Kurdsat</div>
+        <div class="banner-title">Live Broadcast</div>
+        <div class="banner-sub">LIVE • 24/7</div>
+      </div>
+      <div class="banner-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Resume</div>
+    </div>
+  </div>
 
-<!-- GUIDE (LIST) VIEW -->
-<div class="list-view" id="list-view">
-  <div class="section-title">پێڕستی کەناڵەکان</div>
-  <div id="guide-list"></div>
-</div>
+  <!-- LIVE GRID VIEW -->
+  <div class="live-view" id="live-view">
+    <input type="text" id="searchInput" class="search-box" placeholder="گەڕان بۆ کەناڵ... (Search)">
+    <div class="tabs" id="tabs"></div>
+    <div class="channel-grid" id="channel-grid"></div>
+  </div>
 
-<!-- FAVORITES VIEW -->
-<div class="list-view" id="fav-view">
-  <div class="section-title">دڵخوازەکان</div>
-  <div id="fav-list"></div>
-</div>
+  <!-- GUIDE (LIST) VIEW -->
+  <div class="list-view" id="list-view">
+    <div class="section-title">پێڕستی کەناڵەکان</div>
+    <div id="guide-list"></div>
+  </div>
 
-<!-- BOTTOM NAV -->
-<div class="bottom-nav">
-  <div class="nav-item active" onclick="switchTab('home', this)">
-    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>سەرەکی</span>
+  <!-- FAVORITES VIEW -->
+  <div class="list-view" id="fav-view">
+    <div class="section-title">دڵخوازەکان</div>
+    <div id="fav-list"></div>
   </div>
-  <div class="nav-item" onclick="switchTab('live', this)">
-    <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3v2h18V6zm0 14v-2H3v2h18zm0-10H3v6h18v-6z"/></svg><span>ڕاستەوخۆ</span>
-  </div>
-  <div class="nav-item" onclick="switchTab('list', this)">
-    <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm2 2v12h12V6H6zm2 2h8v2H8V8zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg><span>پێڕست</span>
-  </div>
-  <div class="nav-item" onclick="switchTab('fav', this)">
-    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>دڵخوازەکان</span>
-  </div>
-  <div class="nav-item" onclick="switchTab('settings', this)">
-    <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg><span>ڕێکخستن</span>
-  </div>
-</div>
 
-<!-- PLAYER -->
-<div class="player-overlay" id="overlay">
-  <div class="player-top">
-    <button id="closeBtn">✕</button>
-    <div class="title" id="playerTitle"></div>
-    <div class="fav-btn" id="favBtn" onclick="toggleFavorite()">♥</div>
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('home', this)">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>سەرەکی</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('live', this)">
+      <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3v2h18V6zm0 14v-2H3v2h18zm0-10H3v6h18v-6z"/></svg><span>ڕاستەوخۆ</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('list', this)">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm2 2v12h12V6H6zm2 2h8v2H8V8zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg><span>پێڕست</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('fav', this)">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>دڵخوازەکان</span>
+    </div>
+    <div class="nav-item" onclick="showPaywall()">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg><span>بەشداری</span>
+    </div>
   </div>
-  <div class="video-wrap">
-    <video id="video" controls playsinline webkit-playsinline></video>
-    <div class="error-msg" id="errorMsg"><p>⚠️ کەناڵەکە کار ناکات</p><button id="retryBtn">دووبارە هەوڵبدەرەوە</button></div>
+
+  <!-- PLAYER -->
+  <div class="player-overlay" id="overlay">
+    <div class="player-top">
+      <button id="closeBtn">✕</button>
+      <div class="title" id="playerTitle"></div>
+      <div class="fav-btn" id="favBtn" onclick="toggleFavorite()">♥</div>
+    </div>
+    <div class="video-wrap">
+      <video id="video" controls playsinline webkit-playsinline></video>
+      <div class="error-msg" id="errorMsg"><p>⚠️ کەناڵەکە کار ناکات</p><button id="retryBtn">دووبارە هەوڵبدەرەوە</button></div>
+    </div>
   </div>
 </div>
 
 <script>
+const TRIAL_TIME = 2 * 60 * 60 * 1000; // 2 hours
+const SECRET_CODE = "HAWRAMAN2024"; // Secret unlock code
+
+function checkAuth() {
+  const isPremium = localStorage.getItem('hawraman_premium');
+  const trialStart = localStorage.getItem('hawraman_trial_start');
+
+  if (isPremium === 'true') {
+    showApp();
+  } else if (trialStart) {
+    const timePassed = Date.now() - parseInt(trialStart);
+    if (timePassed < TRIAL_TIME) {
+      showApp();
+      startTrialTimer(TRIAL_TIME - timePassed);
+    } else {
+      document.getElementById('paywallScreen').style.display = 'flex';
+    }
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+}
+
+function loginUser(method) {
+  if (method === 'Email') {
+    const email = document.getElementById('emailInput').value;
+    if (!email.includes('@')) { alert("Please enter a valid email."); return; }
+  }
+  localStorage.setItem('hawraman_trial_start', Date.now());
+  document.getElementById('loginScreen').style.display = 'none';
+  showApp();
+  startTrialTimer(TRIAL_TIME);
+}
+
+function showApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('paywallScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  loadAll();
+}
+
+function showPaywall() {
+  document.getElementById('paywallScreen').style.display = 'flex';
+}
+
+function verifyCode() {
+  const code = document.getElementById('accessCode').value;
+  if (code === SECRET_CODE) {
+    localStorage.setItem('hawraman_premium', 'true');
+    alert("Premium Unlocked!");
+    showApp();
+  } else {
+    alert("Invalid Code.");
+  }
+}
+
+function startTrialTimer(remainingMs) {
+  const badge = document.getElementById('trialBadge');
+  if (!badge) return;
+  setInterval(() => {
+    remainingMs -= 1000;
+    if (remainingMs <= 0) {
+      badge.style.display = 'none';
+      localStorage.removeItem('hawraman_trial_start');
+      showPaywall();
+      return;
+    }
+    const h = Math.floor(remainingMs / 3600000);
+    const m = Math.floor((remainingMs % 3600000) / 60000);
+    const s = Math.floor((remainingMs % 60000) / 1000);
+    badge.textContent = `Trial: ${h}h ${m}m ${s}s`;
+  }, 1000);
+}
+
 setInterval(() => {
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  const clock = document.getElementById('clock');
+  if(clock) clock.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 }, 1000);
 
 const PLAYLISTS = [
@@ -233,6 +354,7 @@ function parseM3U(text, fallbackLabel) {
 
 async function loadAll() {
   const grid = document.getElementById('channel-grid');
+  if(channels.length > 0) return;
   grid.innerHTML = '<div style="grid-column: span 4; text-align:center; color:#8899bb;">بارکردنی کەناڵەکان...</div>';
   for (const pl of PLAYLISTS) {
     try {
@@ -243,14 +365,12 @@ async function loadAll() {
       channels = channels.concat(parsed);
     } catch (e) { console.warn(e); }
   }
-  
   const seen = new Set();
   channels = channels.filter(ch => {
     if (seen.has(ch.url)) return false;
     seen.add(ch.url);
     return true;
   });
-
   channels.sort((a, b) => a.name.localeCompare(b.name));
   renderTabs();
   renderGrid();
@@ -263,7 +383,6 @@ function renderTabs() {
   const allowedTabs = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'گشتی'];
   let sortedCats = allowedTabs.filter(cat => channels.some(ch => ch.sourceLabel === cat));
   sortedCats.push('هەموو');
-  
   tabsEl.innerHTML = '';
   sortedCats.forEach(cat => {
     const btn = document.createElement('button');
@@ -277,17 +396,13 @@ function renderTabs() {
 function renderGrid() {
   const grid = document.getElementById('channel-grid');
   grid.innerHTML = '';
-  
   let filtered = activeTab === 'هەموو' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
   if (searchQuery) filtered = filtered.filter(ch => ch.name.toLowerCase().includes(searchQuery.toLowerCase()));
-
   if (filtered.length === 0) {
     grid.innerHTML = '<div style="grid-column: span 4; text-align:center; color:#8899bb;">هیچ کەناڵێک نەدۆزرایەوە</div>';
     return;
   }
-  
   const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%2311224e"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
-  
   filtered.forEach(ch => {
     const div = document.createElement('div'); div.className = 'channel'; div.onclick = () => openChannel(ch);
     const img = document.createElement('img'); img.src = ch.logo || placeholder; img.onerror = () => { img.src = placeholder; };
@@ -300,7 +415,6 @@ function renderGuide() {
   const list = document.getElementById('guide-list');
   list.innerHTML = '';
   const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%2311224e"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
-  
   channels.forEach(ch => {
     const div = document.createElement('div'); div.className = 'guide-item'; div.onclick = () => openChannel(ch);
     const img = document.createElement('img'); img.src = ch.logo || placeholder; img.onerror = () => { img.src = placeholder; };
@@ -317,7 +431,6 @@ function renderFavorites() {
     return;
   }
   const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%2311224e"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
-  
   favorites.forEach(url => {
     const ch = channels.find(c => c.url === url);
     if (ch) {
@@ -336,87 +449,9 @@ document.getElementById('searchInput').addEventListener('input', (e) => {
 function switchTab(tab, element) {
   document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
   if(element) element.classList.add('active');
-  
   document.getElementById('home-view').style.display = 'none';
   document.getElementById('live-view').style.display = 'none';
   document.getElementById('list-view').style.display = 'none';
   document.getElementById('fav-view').style.display = 'none';
-  
   if(tab === 'home') document.getElementById('home-view').style.display = 'block';
   else if(tab === 'live') document.getElementById('live-view').style.display = 'block';
-  else if(tab === 'list') document.getElementById('list-view').style.display = 'block';
-  else if(tab === 'fav') document.getElementById('fav-view').style.display = 'block';
-  else if(tab === 'settings') {
-    if(confirm("ئایا دەتەوێت هەموو کەناڵە دڵخوازەکانت بسڕیتەوە؟ (Clear all favorites?)")) {
-      favorites = [];
-      localStorage.setItem('hawraman_favs', JSON.stringify(favorites));
-      renderFavorites();
-      alert("سڕایەوە (Cleared)");
-    }
-  }
-}
-
-function openFeatured(name) {
-  const ch = channels.find(c => c.name.toLowerCase().includes(name.toLowerCase()));
-  if (ch) openChannel(ch);
-  else alert("Channel is currently offline.");
-}
-
-function openChannel(ch) {
-  currentChannel = ch;
-  playerTitle.textContent = ch.name;
-  
-  if (favorites.includes(ch.url)) {
-    favBtn.classList.add('active');
-  } else {
-    favBtn.classList.remove('active');
-  }
-  
-  overlay.classList.add('open');
-  document.getElementById('errorMsg').style.display = 'none';
-  playStream(ch.url);
-}
-
-function toggleFavorite() {
-  if (!currentChannel) return;
-  const url = currentChannel.url;
-  
-  if (favorites.includes(url)) {
-    favorites = favorites.filter(f => f !== url);
-    favBtn.classList.remove('active');
-  } else {
-    favorites.push(url);
-    favBtn.classList.add('active');
-  }
-  
-  localStorage.setItem('hawraman_favs', JSON.stringify(favorites));
-  renderFavorites();
-}
-
-function playStream(url) {
-  if (hls) { hls.destroy(); hls = null; }
-  video.pause(); video.removeAttribute('src'); video.load();
-  
-  if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = url; video.play().catch(handleError);
-  } else if (Hls.isSupported()) {
-    hls = new Hls({ maxBufferLength: 15, manifestLoadingTimeOut: 8000 });
-    hls.loadSource(url); hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(handleError); });
-    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) handleError(); });
-  } else { handleError(); }
-}
-
-function handleError() { document.getElementById('errorMsg').style.display = 'flex'; }
-
-document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
-document.getElementById('closeBtn').onclick = () => {
-  overlay.classList.remove('open');
-  if (hls) { hls.destroy(); hls = null; }
-  video.pause(); video.removeAttribute('src'); video.load();
-};
-
-loadAll();
-</script>
-</body>
-</html>
