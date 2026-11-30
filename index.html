@@ -51,6 +51,7 @@ body { font-family:-apple-system, sans-serif; background:#0a1128; color:#fff; ov
 .fav-btn.active { color:#e50914; }
 .video-wrap { flex:1; display:flex; align-items:center; justify-content:center; background:#000; position:relative; }
 video { width:100%; height:100%; object-fit:contain; }
+iframe { width:100%; height:100%; border:none; background:#000; }
 .error-msg { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:rgba(10,17,40,0.95); }
 .error-msg button { margin-top:15px; padding:10px 20px; border-radius:20px; border:1px solid #d4af37; background:transparent; color:#d4af37; font-weight:bold; }
 .auth-overlay { position:fixed; inset:0; background:#0a1128; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; }
@@ -138,16 +139,20 @@ video { width:100%; height:100%; object-fit:contain; }
   </div>
   <div class="player-overlay" id="overlay">
     <div class="player-top"><button id="closeBtn">✕</button><div class="title" id="playerTitle"></div><div class="fav-btn" id="favBtn" onclick="toggleFavorite()">♥</div></div>
-    <div class="video-wrap"><video id="video" controls playsinline webkit-playsinline></video><div class="error-msg" id="errorMsg"><p>⚠️ کار ناکات</p><button id="retryBtn">دووبارە</button></div></div>
+    <div class="video-wrap" id="player-container"><video id="video" controls playsinline webkit-playsinline></video><div class="error-msg" id="errorMsg"><p>⚠️ کار ناکات</p><button id="retryBtn">دووبارە</button></div></div>
   </div>
 </div>
 
 <script>
-const TRIAL_LIMIT = 2 * 60 * 60; // 2 hours in seconds (7200)
+const TRIAL_LIMIT = 2 * 60 * 60; 
 const SECRET_CODE = "HAWRAMAN2024";
 let timeSpent = parseFloat(localStorage.getItem('hawraman_time_spent')) || 0;
 let timerInterval = null;
 let isAppVisible = true;
+
+// THE PROXY TRICK FOR ALWAN LIVE
+const ALWAN_BASE = 'https://alwanlive.stream/?channel=';
+const PROXY = 'https://corsproxy.io/?'; 
 
 function loginUser(method) {
   if (method === 'Email') {
@@ -163,17 +168,11 @@ function checkAuth() {
   const isLoggedIn = localStorage.getItem('hawraman_logged_in');
   const isPremium = localStorage.getItem('hawraman_premium');
 
-  if (isPremium === 'true') {
-    showApp();
-  } else if (isLoggedIn === 'true') {
-    if (timeSpent >= TRIAL_LIMIT) {
-      document.getElementById('paywallScreen').style.display = 'flex';
-    } else {
-      showApp();
-    }
-  } else {
-    document.getElementById('loginScreen').style.display = 'flex';
-  }
+  if (isPremium === 'true') { showApp(); }
+  else if (isLoggedIn === 'true') {
+    if (timeSpent >= TRIAL_LIMIT) { document.getElementById('paywallScreen').style.display = 'flex'; }
+    else { showApp(); }
+  } else { document.getElementById('loginScreen').style.display = 'flex'; }
 }
 
 function showApp() {
@@ -185,11 +184,8 @@ function showApp() {
 }
 
 function showPaywall() { 
-  if (localStorage.getItem('hawraman_premium') !== 'true') {
-    document.getElementById('paywallScreen').style.display = 'flex'; 
-  } else {
-    alert("You are already Premium!");
-  }
+  if (localStorage.getItem('hawraman_premium') !== 'true') { document.getElementById('paywallScreen').style.display = 'flex'; } 
+  else { alert("You are already Premium!"); }
 }
 
 function verifyCode() {
@@ -202,22 +198,15 @@ function verifyCode() {
 function startTrialTimer() {
   const badge = document.getElementById('trialBadge');
   if (!badge) return;
-  
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
-    if (!isAppVisible) return; // PAUSE IF APP IS HIDDEN
-    
+    if (!isAppVisible) return; 
     timeSpent += 1;
     localStorage.setItem('hawraman_time_spent', timeSpent);
-    
     let remaining = TRIAL_LIMIT - timeSpent;
     if (remaining <= 0) {
-      badge.textContent = "Trial Ended";
-      clearInterval(timerInterval);
-      showPaywall();
-      return;
+      badge.textContent = "Trial Ended"; clearInterval(timerInterval); showPaywall(); return;
     }
-    
     const h = Math.floor(remaining / 3600);
     const m = Math.floor((remaining % 3600) / 60);
     const s = Math.floor(remaining % 60);
@@ -225,30 +214,19 @@ function startTrialTimer() {
   }, 1000);
 }
 
-// PAUSE / RESUME LOGIC
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") {
-    isAppVisible = false; // User left app, pause timer
-  } else {
-    isAppVisible = true;  // User came back, resume timer
-  }
-});
-window.addEventListener("blur", () => { isAppVisible = false; });
-window.addEventListener("focus", () => { isAppVisible = true; });
-
+document.addEventListener("visibilitychange", () => { isAppVisible = document.visibilityState === "visible"; });
 
 setInterval(() => { const c = document.getElementById('clock'); if(c) c.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }, 1000);
 
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
-  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
   { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' },
   { url: 'https://iptv-org.github.io/iptv/categories/series.m3u', label: 'Drama' },
   { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', label: 'Kids' }
 ];
 let channels = [], activeTab = 'کوردی', searchQuery = '', hls = null, currentChannel = null;
 let favorites = JSON.parse(localStorage.getItem('hawraman_favs')) || [];
-const video = document.getElementById('video'), overlay = document.getElementById('overlay'), playerTitle = document.getElementById('playerTitle'), favBtn = document.getElementById('favBtn');
+const overlay = document.getElementById('overlay'), playerTitle = document.getElementById('playerTitle'), favBtn = document.getElementById('favBtn');
 
 const trans = {'Kurdish':'کوردی', 'Sports':'وەرزش', 'Movies':'فیلمەکان', 'Drama':'دراما و زنجیرە', 'Kids':'منداڵان', 'News':'هەواڵ', 'Music':'موزیک', 'Entertainment':'خۆشی', 'Documentary':'دۆکیومێنتاری', 'General':'گشتی', 'Undefined':'گشتی', 'All':'هەموو'};
 
@@ -275,11 +253,29 @@ function parseM3U(text, fallbackLabel) {
 async function loadAll() {
   if(channels.length > 0) return;
   document.getElementById('channel-grid').innerHTML = '<div style="grid-column:span 4; text-align:center;">بارکردن...</div>';
+  
+  // ADD ALWAN SPORTS CHANNELS HERE
+  const alwanChannels = [
+    { name: 'ALWAN SPORT 1', url: 'iframe_1', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 2', url: 'iframe_2', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 3', url: 'iframe_3', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 4', url: 'iframe_4', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 5', url: 'iframe_5', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 6', url: 'iframe_6', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 7', url: 'iframe_7', logo: 'logo.jpg' },
+    { name: 'ALWAN SPORT 8', url: 'iframe_8', logo: 'logo.jpg' },
+    { name: 'NRT SPORT', url: 'iframe_9', logo: 'logo.jpg' },
+    { name: 'AVA SPORT', url: 'iframe_10', logo: 'logo.jpg' }
+  ];
+  alwanChannels.forEach(ch => { ch.group = 'وەرزش'; ch.sourceLabel = 'وەرزش'; channels.push(ch); });
+
   for (const pl of PLAYLISTS) {
     try {
-      const res = await fetch(pl.url); const parsed = parseM3U(await res.text(), pl.label);
+      const res = await fetch(pl.url); 
+      if(!res.ok) continue;
+      const parsed = parseM3U(await res.text(), pl.label);
       parsed.forEach(ch => ch.sourceLabel = ch.group); channels = channels.concat(parsed);
-    } catch (e) {}
+    } catch (e) { console.warn(e); }
   }
   const seen = new Set(); channels = channels.filter(ch => !seen.has(ch.url) && seen.add(ch.url));
   channels.sort((a, b) => a.name.localeCompare(b.name));
@@ -355,7 +351,19 @@ function openFeatured(name) {
 function openChannel(ch) {
   currentChannel = ch; playerTitle.textContent = ch.name;
   if (favorites.includes(ch.url)) { favBtn.classList.add('active'); } else { favBtn.classList.remove('active'); }
-  overlay.classList.add('open'); document.getElementById('errorMsg').style.display = 'none'; playStream(ch.url);
+  overlay.classList.add('open'); 
+  document.getElementById('errorMsg').style.display = 'none'; 
+  
+  if (ch.url.startsWith('iframe_')) {
+    // Extract the channel number (e.g., "iframe_1" -> "1")
+    const channelNum = ch.url.split('_')[1];
+    const targetUrl = ALWAN_BASE + channelNum + '&server=1';
+    // Load it through the proxy to bypass the block
+    document.getElementById('player-container').innerHTML = `<iframe src="${PROXY}${encodeURIComponent(targetUrl)}" allowfullscreen></iframe>`;
+  } else {
+    document.getElementById('player-container').innerHTML = `<video id="video" controls playsinline webkit-playsinline></video><div class="error-msg" id="errorMsg"><p>⚠️ کار ناکات</p><button id="retryBtn">دووبارە</button></div>`;
+    playStream(ch.url);
+  }
 }
 
 function toggleFavorite() {
@@ -366,7 +374,11 @@ function toggleFavorite() {
 }
 
 function playStream(url) {
-  if (hls) { hls.destroy(); hls = null; } video.pause(); video.removeAttribute('src'); video.load();
+  if (hls) { hls.destroy(); hls = null; } 
+  const video = document.getElementById('video');
+  if(!video) return;
+  video.pause(); video.removeAttribute('src'); video.load();
+  
   if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; video.play().catch(handleError); }
   else if (Hls.isSupported()) {
     hls = new Hls({ maxBufferLength: 15, manifestLoadingTimeOut: 8000 }); hls.loadSource(url); hls.attachMedia(video);
@@ -375,14 +387,5 @@ function playStream(url) {
   } else { handleError(); }
 }
 
-function handleError() { document.getElementById('errorMsg').style.display = 'flex'; }
-document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
-document.getElementById('closeBtn').onclick = () => {
-  overlay.classList.remove('open'); if (hls) { hls.destroy(); hls = null; }
-  video.pause(); video.removeAttribute('src'); video.load();
-};
-
-checkAuth();
-</script>
-</body>
-</html>
+function handleError() { const err = document.getElementById('errorMsg'); if(err) err.style.display = 'flex'; }
+document.getElementById('closeBtn').onclick = () =>
