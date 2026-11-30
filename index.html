@@ -25,7 +25,6 @@
   .tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; background: #11224e; color: #8899bb; font-size: 14px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; font-family: inherit; }
   .tab.active { background: #d4af37; color: #0a1128; }
 
-  /* 3 Columns Grid */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
   
   .channel { background: #101e44; border-radius: 10px; padding: 10px 5px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid #1a2a5c; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
@@ -62,7 +61,7 @@
     <img src="logo.jpg" alt="Logo">
     <h1>HAWRAMAN TV</h1>
   </div>
-  <input type="text" id="searchInput" class="search-box" placeholder="گەڕان بۆ فیلم، زنجیرە، یان کەناڵ...">
+  <input type="text" id="searchInput" class="search-box" placeholder="گەڕان بۆ کەناڵ...">
 </div>
 
 <div class="tabs-container">
@@ -87,7 +86,6 @@
 </div>
 
 <script>
-// Kurdish (Kur), Sports, Movies, Series, Kids
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
   { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
@@ -97,7 +95,7 @@ const PLAYLISTS = [
 ];
 
 let channels = [];
-let activeTab = 'کوردی'; // Start on Kurdish
+let activeTab = 'کوردی'; 
 let searchQuery = '';
 let hls = null;
 let currentChannel = null;
@@ -108,7 +106,6 @@ const loading = document.getElementById('loading');
 const errorMsg = document.getElementById('errorMsg');
 const playerTitle = document.getElementById('playerTitle');
 
-// Translate to Kurdish letters
 const kurdishTranslations = {
   'Kurdish': 'کوردی',
   'Sports': 'وەرزش',
@@ -163,7 +160,6 @@ function parseM3U(text, fallbackLabel) {
   return result;
 }
 
-// Test only Kurdish channels to save time
 async function checkStreamWorking(url) {
   try {
     const controller = new AbortController();
@@ -221,10 +217,133 @@ function renderTabs() {
   const tabsEl = document.getElementById('tabs');
   const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))];
   
-  // Priority order (Kurdish first), 'All' (هەموو) at the END
   const priority = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'هەواڵ', 'موزیک', 'خۆشی'];
   
   let sortedCats = [...priority.filter(c => uniqueCats.includes(c))];
   
   uniqueCats.forEach(c => {
     if (!sortedCats.includes(c) && c !== 'هەموو') sortedCats.push(c);
+  });
+  
+  sortedCats.push('هەموو');
+  
+  tabsEl.innerHTML = '';
+  sortedCats.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (cat === activeTab ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => { activeTab = cat; renderGrid(); };
+    tabsEl.appendChild(btn);
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  
+  let filtered = activeTab === 'هەموو' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
+  
+  if (searchQuery) {
+    filtered = filtered.filter(ch => ch.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  }
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent === activeTab);
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty">هیچ کەناڵێک نەدۆزرایەوە</div>';
+    return;
+  }
+  
+  const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%23101e44"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
+  
+  filtered.forEach(ch => {
+    const div = document.createElement('div');
+    div.className = 'channel';
+    div.onclick = () => openChannel(ch);
+    
+    const img = document.createElement('img');
+    img.src = ch.logo || placeholder;
+    img.onerror = () => { img.src = placeholder; };
+    img.loading = 'lazy';
+    
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = ch.name;
+    
+    const cat = document.createElement('div');
+    cat.className = 'cat';
+    cat.textContent = ch.sourceLabel;
+    
+    div.appendChild(img);
+    div.appendChild(name);
+    div.appendChild(cat);
+    grid.appendChild(div);
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderGrid();
+});
+
+function openChannel(ch) {
+  currentChannel = ch;
+  playerTitle.textContent = ch.name;
+  overlay.classList.add('open');
+  errorMsg.classList.remove('show');
+  loading.classList.add('show');
+  playStream(ch.url);
+}
+
+function playStream(url) {
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  errorMsg.classList.remove('show');
+  loading.classList.add('show');
+
+  if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+    video.play().then(() => loading.classList.remove('show')).catch(handleError);
+  } else if (Hls.isSupported()) {
+    hls = new Hls({ maxBufferLength: 20, manifestLoadingTimeOut: 10000 });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      video.play().then(() => loading.classList.remove('show')).catch(handleError);
+    });
+    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) handleError(); });
+  } else { handleError(); }
+
+  setTimeout(() => {
+    if (loading.classList.contains('show') && video.readyState < 2) handleError();
+  }, 15000);
+}
+
+function handleError() {
+  loading.classList.remove('show');
+  errorMsg.classList.add('show');
+}
+
+document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
+
+document.getElementById('closeBtn').onclick = () => {
+  overlay.classList.remove('open');
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  errorMsg.classList.remove('show');
+  loading.classList.remove('show');
+};
+
+video.addEventListener('playing', () => loading.classList.remove('show'));
+video.addEventListener('error', handleError);
+
+loadAll();
+</script>
+</body>
+</html>
