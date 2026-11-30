@@ -71,11 +71,8 @@ video { width:100%; height:100%; object-fit:contain; }
     <img src="logo.jpg" style="width:70px; height:70px; border-radius:50%; border:2px solid #d4af37; margin-bottom:15px;">
     <h2>Welcome to Hawraman TV</h2>
     <p>Sign in to start your 2-Hour Free Trial.</p>
-    
-    <!-- These buttons now act as real logins for the web app -->
     <button class="btn-google" onclick="loginUser('Google')">Sign in with Google</button>
     <button class="btn-apple" onclick="loginUser('Apple')">Sign in with Apple</button>
-    
     <p style="margin: 15px 0 10px; color:#fff;">Or use Email:</p>
     <input type="email" id="emailInput" placeholder="Enter your email">
     <button class="btn-email" onclick="loginUser('Email')">Continue with Email</button>
@@ -99,7 +96,7 @@ video { width:100%; height:100%; object-fit:contain; }
     <img src="logo.jpg" alt="Logo">
     <div class="top-right">
       <span class="time" id="clock">20:14</span>
-      <span class="timer-badge" id="trialBadge">Trial: 2h 0m</span>
+      <span class="timer-badge" id="trialBadge">Trial: 2h 0m 0s</span>
     </div>
   </div>
   <div id="home-view">
@@ -146,40 +143,36 @@ video { width:100%; height:100%; object-fit:contain; }
 </div>
 
 <script>
-const TRIAL_TIME = 2 * 60 * 60 * 1000;
+const TRIAL_LIMIT = 2 * 60 * 60; // 2 hours in seconds (7200)
 const SECRET_CODE = "HAWRAMAN2024";
+let timeSpent = parseFloat(localStorage.getItem('hawraman_time_spent')) || 0;
+let timerInterval = null;
+let isAppVisible = true;
 
-// This logs the user in and saves it to the iPad
 function loginUser(method) {
   if (method === 'Email') {
     const email = document.getElementById('emailInput').value;
     if (!email.includes('@')) { alert("Enter a valid email."); return; }
   }
-  // Save login state so it doesn't ask again
   localStorage.setItem('hawraman_logged_in', 'true'); 
-  localStorage.setItem('hawraman_trial_start', Date.now());
-  
   document.getElementById('loginScreen').style.display = 'none';
   showApp();
-  startTrialTimer(TRIAL_TIME);
 }
 
 function checkAuth() {
   const isLoggedIn = localStorage.getItem('hawraman_logged_in');
   const isPremium = localStorage.getItem('hawraman_premium');
-  const trialStart = localStorage.getItem('hawraman_trial_start');
 
-  if (isPremium === 'true' || isLoggedIn === 'true') { 
-    // If they are logged in, check if trial is over
-    if (isPremium === 'true') {
+  if (isPremium === 'true') {
+    showApp();
+  } else if (isLoggedIn === 'true') {
+    if (timeSpent >= TRIAL_LIMIT) {
+      document.getElementById('paywallScreen').style.display = 'flex';
+    } else {
       showApp();
-    } else if (trialStart) {
-      const timePassed = Date.now() - parseInt(trialStart);
-      if (timePassed < TRIAL_TIME) { showApp(); startTrialTimer(TRIAL_TIME - timePassed); }
-      else { document.getElementById('paywallScreen').style.display = 'flex'; }
     }
-  } else { 
-    document.getElementById('loginScreen').style.display = 'flex'; 
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
   }
 }
 
@@ -188,9 +181,16 @@ function showApp() {
   document.getElementById('paywallScreen').style.display = 'none';
   document.getElementById('mainApp').style.display = 'block';
   loadAll();
+  if (localStorage.getItem('hawraman_premium') !== 'true') startTrialTimer();
 }
 
-function showPaywall() { document.getElementById('paywallScreen').style.display = 'flex'; }
+function showPaywall() { 
+  if (localStorage.getItem('hawraman_premium') !== 'true') {
+    document.getElementById('paywallScreen').style.display = 'flex'; 
+  } else {
+    alert("You are already Premium!");
+  }
+}
 
 function verifyCode() {
   if (document.getElementById('accessCode').value === SECRET_CODE) {
@@ -199,22 +199,43 @@ function verifyCode() {
   } else { alert("Invalid Code."); }
 }
 
-function startTrialTimer(remainingMs) {
+function startTrialTimer() {
   const badge = document.getElementById('trialBadge');
   if (!badge) return;
-  setInterval(() => {
-    remainingMs -= 1000;
-    if (remainingMs <= 0) {
-      badge.style.display = 'none';
-      localStorage.removeItem('hawraman_trial_start');
-      showPaywall(); return;
+  
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!isAppVisible) return; // PAUSE IF APP IS HIDDEN
+    
+    timeSpent += 1;
+    localStorage.setItem('hawraman_time_spent', timeSpent);
+    
+    let remaining = TRIAL_LIMIT - timeSpent;
+    if (remaining <= 0) {
+      badge.textContent = "Trial Ended";
+      clearInterval(timerInterval);
+      showPaywall();
+      return;
     }
-    const h = Math.floor(remainingMs / 3600000);
-    const m = Math.floor((remainingMs % 3600000) / 60000);
-    const s = Math.floor((remainingMs % 60000) / 1000);
+    
+    const h = Math.floor(remaining / 3600);
+    const m = Math.floor((remaining % 3600) / 60);
+    const s = Math.floor(remaining % 60);
     badge.textContent = `Trial: ${h}h ${m}m ${s}s`;
   }, 1000);
 }
+
+// PAUSE / RESUME LOGIC
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    isAppVisible = false; // User left app, pause timer
+  } else {
+    isAppVisible = true;  // User came back, resume timer
+  }
+});
+window.addEventListener("blur", () => { isAppVisible = false; });
+window.addEventListener("focus", () => { isAppVisible = true; });
+
 
 setInterval(() => { const c = document.getElementById('clock'); if(c) c.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }, 1000);
 
