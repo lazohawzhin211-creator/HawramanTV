@@ -86,7 +86,6 @@
 </div>
 
 <script>
-// Kurdish, Sports, Movies, Drama, Kids
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
   { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
@@ -118,6 +117,7 @@ const kurdishTranslations = {
   'Entertainment': 'خۆشی',
   'Documentary': 'دۆکیومێنتاری',
   'General': 'گشتی',
+  'Undefined': 'گشتی', 
   'All': 'هەموو'
 };
 
@@ -145,10 +145,14 @@ function parseM3U(text, fallbackLabel) {
       let rawCat = attrs['group-title'] || fallbackLabel;
       let cleanCat = rawCat.split(';')[0]; 
       
-      if (fallbackLabel === 'Sports') cleanCat = 'Sports';
-      if (fallbackLabel === 'Movies') cleanCat = 'Movies';
-      if (fallbackLabel === 'Drama') cleanCat = 'Drama';
-      if (fallbackLabel === 'Kids') cleanCat = 'Kids';
+      if (fallbackLabel === 'Kurdish') {
+        cleanCat = 'Kurdish';
+      } else {
+        if (fallbackLabel === 'Sports') cleanCat = 'Sports';
+        if (fallbackLabel === 'Movies') cleanCat = 'Movies';
+        if (fallbackLabel === 'Drama') cleanCat = 'Drama';
+        if (fallbackLabel === 'Kids') cleanCat = 'Kids';
+      }
       
       current.group = translateCat(cleanCat);
       
@@ -175,7 +179,6 @@ async function loadAll() {
     } catch (e) { console.warn('Failed', pl.url, e); }
   }
   
-  // Keep ALL channels. No filtering.
   const seen = new Set();
   channels = channels.filter(ch => {
     if (seen.has(ch.url)) return false;
@@ -191,16 +194,12 @@ async function loadAll() {
 
 function renderTabs() {
   const tabsEl = document.getElementById('tabs');
-  const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))];
   
-  const priority = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'هەواڵ', 'موزیک', 'خۆشی'];
+  // WE ONLY WANT THESE TABS:
+  const allowedTabs = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'گشتی'];
   
-  let sortedCats = [...priority.filter(c => uniqueCats.includes(c))];
-  
-  uniqueCats.forEach(c => {
-    if (!sortedCats.includes(c) && c !== 'هەموو') sortedCats.push(c);
-  });
-  
+  // Filter the list to ONLY include allowed tabs, and put 'هەموو' at the end
+  let sortedCats = allowedTabs.filter(cat => channels.some(ch => ch.sourceLabel === cat));
   sortedCats.push('هەموو');
   
   tabsEl.innerHTML = '';
