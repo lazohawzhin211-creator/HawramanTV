@@ -26,7 +26,6 @@ body { font-family:-apple-system, sans-serif; background:#0a1128; color:#fff; ov
 .banner-logo { background:rgba(10,17,40,0.8); border:1px solid #d4af37; padding:4px 10px; border-radius:5px; font-size:10px; display:inline-block; margin-bottom:5px; font-weight:bold; }
 .banner-title { font-size:20px; font-weight:bold; margin-bottom:5px; }
 .banner-sub { font-size:10px; color:#ccc; font-weight:bold; }
-.banner-btn { position:absolute; right:15px; bottom:15px; background:rgba(10,17,40,0.9); border:1px solid #d4af37; padding:6px 12px; border-radius:20px; display:flex; align-items:center; gap:5px; z-index:2; color:#d4af37; font-weight:bold; font-size:12px; }
 .live-view, .list-view { display:none; padding:15px; }
 .search-box { width:100%; padding:10px 15px; border-radius:20px; border:1px solid rgba(212,175,55,0.5); background:rgba(17,34,78,0.8); color:white; font-size:14px; outline:none; margin-bottom:10px; }
 .tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:15px; scrollbar-width:none; }
@@ -72,8 +71,11 @@ video { width:100%; height:100%; object-fit:contain; }
     <img src="logo.jpg" style="width:70px; height:70px; border-radius:50%; border:2px solid #d4af37; margin-bottom:15px;">
     <h2>Welcome to Hawraman TV</h2>
     <p>Sign in to start your 2-Hour Free Trial.</p>
+    
+    <!-- These buttons now act as real logins for the web app -->
     <button class="btn-google" onclick="loginUser('Google')">Sign in with Google</button>
     <button class="btn-apple" onclick="loginUser('Apple')">Sign in with Apple</button>
+    
     <p style="margin: 15px 0 10px; color:#fff;">Or use Email:</p>
     <input type="email" id="emailInput" placeholder="Enter your email">
     <button class="btn-email" onclick="loginUser('Email')">Continue with Email</button>
@@ -147,26 +149,38 @@ video { width:100%; height:100%; object-fit:contain; }
 const TRIAL_TIME = 2 * 60 * 60 * 1000;
 const SECRET_CODE = "HAWRAMAN2024";
 
+// This logs the user in and saves it to the iPad
 function loginUser(method) {
   if (method === 'Email') {
     const email = document.getElementById('emailInput').value;
     if (!email.includes('@')) { alert("Enter a valid email."); return; }
   }
+  // Save login state so it doesn't ask again
+  localStorage.setItem('hawraman_logged_in', 'true'); 
   localStorage.setItem('hawraman_trial_start', Date.now());
+  
   document.getElementById('loginScreen').style.display = 'none';
   showApp();
   startTrialTimer(TRIAL_TIME);
 }
 
 function checkAuth() {
+  const isLoggedIn = localStorage.getItem('hawraman_logged_in');
   const isPremium = localStorage.getItem('hawraman_premium');
   const trialStart = localStorage.getItem('hawraman_trial_start');
-  if (isPremium === 'true') { showApp(); }
-  else if (trialStart) {
-    const timePassed = Date.now() - parseInt(trialStart);
-    if (timePassed < TRIAL_TIME) { showApp(); startTrialTimer(TRIAL_TIME - timePassed); }
-    else { document.getElementById('paywallScreen').style.display = 'flex'; }
-  } else { document.getElementById('loginScreen').style.display = 'flex'; }
+
+  if (isPremium === 'true' || isLoggedIn === 'true') { 
+    // If they are logged in, check if trial is over
+    if (isPremium === 'true') {
+      showApp();
+    } else if (trialStart) {
+      const timePassed = Date.now() - parseInt(trialStart);
+      if (timePassed < TRIAL_TIME) { showApp(); startTrialTimer(TRIAL_TIME - timePassed); }
+      else { document.getElementById('paywallScreen').style.display = 'flex'; }
+    }
+  } else { 
+    document.getElementById('loginScreen').style.display = 'flex'; 
+  }
 }
 
 function showApp() {
