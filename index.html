@@ -455,3 +455,63 @@ function switchTab(tab, element) {
   document.getElementById('fav-view').style.display = 'none';
   if(tab === 'home') document.getElementById('home-view').style.display = 'block';
   else if(tab === 'live') document.getElementById('live-view').style.display = 'block';
+document.getElementById('live-view').style.display = 'block';
+  else if(tab === 'list') document.getElementById('list-view').style.display = 'block';
+  else if(tab === 'fav') document.getElementById('fav-view').style.display = 'block';
+}
+
+function openFeatured(name) {
+  const ch = channels.find(c => c.name.toLowerCase().includes(name.toLowerCase()));
+  if (ch) openChannel(ch);
+  else alert("Channel is currently offline.");
+}
+
+function openChannel(ch) {
+  currentChannel = ch;
+  playerTitle.textContent = ch.name;
+  if (favorites.includes(ch.url)) { favBtn.classList.add('active'); } else { favBtn.classList.remove('active'); }
+  overlay.classList.add('open');
+  document.getElementById('errorMsg').style.display = 'none';
+  playStream(ch.url);
+}
+
+function toggleFavorite() {
+  if (!currentChannel) return;
+  const url = currentChannel.url;
+  if (favorites.includes(url)) {
+    favorites = favorites.filter(f => f !== url);
+    favBtn.classList.remove('active');
+  } else {
+    favorites.push(url);
+    favBtn.classList.add('active');
+  }
+  localStorage.setItem('hawraman_favs', JSON.stringify(favorites));
+  renderFavorites();
+}
+
+function playStream(url) {
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause(); video.removeAttribute('src'); video.load();
+  if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url; video.play().catch(handleError);
+  } else if (Hls.isSupported()) {
+    hls = new Hls({ maxBufferLength: 15, manifestLoadingTimeOut: 8000 });
+    hls.loadSource(url); hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(handleError); });
+    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) handleError(); });
+  } else { handleError(); }
+}
+
+function handleError() { document.getElementById('errorMsg').style.display = 'flex'; }
+
+document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
+document.getElementById('closeBtn').onclick = () => {
+  overlay.classList.remove('open');
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause(); video.removeAttribute('src'); video.load();
+};
+
+checkAuth();
+</script>
+</body>
+</html>
