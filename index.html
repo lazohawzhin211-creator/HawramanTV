@@ -4,17 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>HAWRAMAN TV</title>
-<!-- This line makes the logo the app icon when added to Home Screen on iPad -->
 <link rel="apple-touch-icon" href="logo.jpg">
 <link rel="icon" type="image/jpeg" href="logo.jpg">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  
-  /* Dark Navy Blue Background */
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a1128; color: #fff; overflow-x: hidden; }
 
-  /* Header with Hawraman Logo */
   .header { position: sticky; top: 0; z-index: 100; background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); padding: 12px 16px; border-bottom: 1px solid #1a2a5c; display: flex; align-items: center; gap: 15px; }
   .header img { height: 45px; width: 45px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); border: 2px solid #d4af37; }
   .header h1 { font-size: 20px; font-weight: 800; color: #d4af37; letter-spacing: 1px; }
@@ -25,9 +21,14 @@
   .tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; background: #11224e; color: #8899bb; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: 0.2s; }
   .tab.active { background: #d4af37; color: #0a1128; font-weight: bold; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 14px; }
+  /* --- THIS FORCES EXACTLY 3 CHANNELS PER ROW --- */
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 10px; 
+    padding: 14px; 
+  }
   
-  /* Channel cards with a navy tint */
   .channel { background: #101e44; border-radius: 10px; padding: 12px 10px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid #1a2a5c; }
   .channel:active { transform: scale(0.97); background: #162b5e; }
   .channel img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #0a1128; margin: 0 auto 8px; display: block; }
@@ -88,10 +89,11 @@
 <script>
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
-  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
-  // Added some extra global categories so you have News and Movies!
   { url: 'https://iptv-org.github.io/iptv/categories/news.m3u', label: 'News' },
-  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' }
+  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
+  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' },
+  { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', label: 'Kids' },
+  { url: 'https://iptv-org.github.io/iptv/categories/music.m3u', label: 'Music' }
 ];
 
 let channels = [];
@@ -121,8 +123,9 @@ function parseM3U(text, fallbackLabel) {
       current.name = commaIdx > -1 ? line.substring(commaIdx + 1).trim() : 'Unknown';
       current.logo = attrs['tvg-logo'] || '';
       
-      // This line now reads the category from the M3U file directly! 
-      current.group = attrs['group-title'] || fallbackLabel;
+      // FIX: Clean up long category names. If it says "News;Public", it will just grab "News"
+      let rawCat = attrs['group-title'] || fallbackLabel;
+      current.group = rawCat.split(';')[0]; 
       
     } else if (!line.startsWith('#') && current) {
       current.url = line;
@@ -142,15 +145,11 @@ async function loadAll() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
       const parsed = parseM3U(text, pl.label);
-      parsed.forEach(ch => { 
-        // We use the group-title (e.g. "News", "Sports") as the tab name
-        ch.sourceLabel = ch.group; 
-      });
+      parsed.forEach(ch => { ch.sourceLabel = ch.group; });
       channels = channels.concat(parsed);
     } catch (e) { console.warn('Failed', pl.url, e); }
   }
   
-  // Remove duplicates
   const seen = new Set();
   channels = channels.filter(ch => {
     if (seen.has(ch.url)) return false;
@@ -158,12 +157,7 @@ async function loadAll() {
     return true;
   });
 
-  // Sort so Kurdish channels are easier to find
-  channels.sort((a, b) => {
-    if (a.sourceLabel === 'Kurdish' && b.sourceLabel !== 'Kurdish') return -1;
-    if (b.sourceLabel === 'Kurdish' && a.sourceLabel !== 'Kurdish') return 1;
-    return a.name.localeCompare(b.name);
-  });
+  channels.sort((a, b) => a.name.localeCompare(b.name));
 
   emptyEl.style.display = 'none';
   renderTabs();
@@ -172,9 +166,16 @@ async function loadAll() {
 
 function renderTabs() {
   const tabsEl = document.getElementById('tabs');
-  const cats = ['All', ...new Set(channels.map(ch => ch.sourceLabel))];
+  
+  // We now grab the unique categories dynamically after cleaning them up
+  const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))].sort();
+  
+  // Put the main ones first, then the rest alphabetically
+  const priority = ['Kurdish', 'News', 'Sports', 'Movies', 'Kids', 'Music'];
+  const sortedCats = ['All', ...priority.filter(c => uniqueCats.includes(c)), ...uniqueCats.filter(c => !priority.includes(c))];
+  
   tabsEl.innerHTML = '';
-  cats.forEach(cat => {
+  sortedCats.forEach(cat => {
     const btn = document.createElement('button');
     btn.className = 'tab' + (cat === activeTab ? ' active' : '');
     btn.textContent = cat;
@@ -187,11 +188,14 @@ function renderGrid() {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   const filtered = activeTab === 'All' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
+  
   if (filtered.length === 0) {
     grid.innerHTML = '<div class="empty">No channels in this category.</div>';
     return;
   }
+  
   const placeholder = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="%23101e44"/><text x="24" y="30" font-size="20" text-anchor="middle" fill="%23d4af37">📺</text></svg>';
+  
   filtered.forEach(ch => {
     const div = document.createElement('div');
     div.className = 'channel';
@@ -272,3 +276,4 @@ loadAll();
 </script>
 </body>
 </html>
+
