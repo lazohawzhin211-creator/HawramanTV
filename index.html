@@ -355,10 +355,8 @@ function openChannel(ch) {
   document.getElementById('errorMsg').style.display = 'none'; 
   
   if (ch.url.startsWith('iframe_')) {
-    // Extract the channel number (e.g., "iframe_1" -> "1")
     const channelNum = ch.url.split('_')[1];
     const targetUrl = ALWAN_BASE + channelNum + '&server=1';
-    // Load it through the proxy to bypass the block
     document.getElementById('player-container').innerHTML = `<iframe src="${PROXY}${encodeURIComponent(targetUrl)}" allowfullscreen></iframe>`;
   } else {
     document.getElementById('player-container').innerHTML = `<video id="video" controls playsinline webkit-playsinline></video><div class="error-msg" id="errorMsg"><p>⚠️ کار ناکات</p><button id="retryBtn">دووبارە</button></div>`;
@@ -388,4 +386,14 @@ function playStream(url) {
 }
 
 function handleError() { const err = document.getElementById('errorMsg'); if(err) err.style.display = 'flex'; }
-document.getElementById('closeBtn').onclick = () =>
+document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
+document.getElementById('closeBtn').onclick = () => {
+  overlay.classList.remove('open'); if (hls) { hls.destroy(); hls = null; }
+  document.getElementById('player-container').innerHTML = ''; 
+  document.getElementById('player-container').innerHTML = `<video id="video" controls playsinline webkit-playsinline></video><div class="error-msg" id="errorMsg"><p>⚠️ کار ناکات</p><button id="retryBtn">دووبارە</button></div>`;
+};
+
+checkAuth();
+</script>
+</body>
+</html>
