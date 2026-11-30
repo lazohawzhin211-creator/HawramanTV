@@ -366,7 +366,6 @@ function openChannel(ch) {
   currentChannel = ch;
   playerTitle.textContent = ch.name;
   
-  // Check if favorited
   if (favorites.includes(ch.url)) {
     favBtn.classList.add('active');
   } else {
@@ -410,4 +409,14 @@ function playStream(url) {
 
 function handleError() { document.getElementById('errorMsg').style.display = 'flex'; }
 
-document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(current
+document.getElementById('retryBtn').onclick = () => { if (currentChannel) playStream(currentChannel.url); };
+document.getElementById('closeBtn').onclick = () => {
+  overlay.classList.remove('open');
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause(); video.removeAttribute('src'); video.load();
+};
+
+loadAll();
+</script>
+</body>
+</html>
