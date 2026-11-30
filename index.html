@@ -107,18 +107,8 @@ const errorMsg = document.getElementById('errorMsg');
 const playerTitle = document.getElementById('playerTitle');
 
 const kurdishTranslations = {
-  'Kurdish': 'کوردی',
-  'Sports': 'وەرزش',
-  'Movies': 'فیلمەکان',
-  'Drama': 'دراما و زنجیرە',
-  'Kids': 'منداڵان',
-  'News': 'هەواڵ',
-  'Music': 'موزیک',
-  'Entertainment': 'خۆشی',
-  'Documentary': 'دۆکیومێنتاری',
-  'General': 'گشتی',
-  'Undefined': 'گشتی', 
-  'All': 'هەموو'
+  'Kurdish': 'کوردی', 'Sports': 'وەرزش', 'Movies': 'فیلمەکان', 'Drama': 'دراما و زنجیرە', 'Kids': 'منداڵان',
+  'News': 'هەواڵ', 'Music': 'موزیک', 'Entertainment': 'خۆشی', 'Documentary': 'دۆکیومێنتاری', 'General': 'گشتی', 'Undefined': 'گشتی', 'All': 'هەموو'
 };
 
 function translateCat(cat) {
@@ -145,9 +135,8 @@ function parseM3U(text, fallbackLabel) {
       let rawCat = attrs['group-title'] || fallbackLabel;
       let cleanCat = rawCat.split(';')[0]; 
       
-      if (fallbackLabel === 'Kurdish') {
-        cleanCat = 'Kurdish';
-      } else {
+      if (fallbackLabel === 'Kurdish') cleanCat = 'Kurdish';
+      else {
         if (fallbackLabel === 'Sports') cleanCat = 'Sports';
         if (fallbackLabel === 'Movies') cleanCat = 'Movies';
         if (fallbackLabel === 'Drama') cleanCat = 'Drama';
@@ -194,11 +183,8 @@ async function loadAll() {
 
 function renderTabs() {
   const tabsEl = document.getElementById('tabs');
-  
-  // WE ONLY WANT THESE TABS:
   const allowedTabs = ['کوردی', 'وەرزش', 'فیلمەکان', 'دراما و زنجیرە', 'منداڵان', 'گشتی'];
   
-  // Filter the list to ONLY include allowed tabs, and put 'هەموو' at the end
   let sortedCats = allowedTabs.filter(cat => channels.some(ch => ch.sourceLabel === cat));
   sortedCats.push('هەموو');
   
@@ -280,22 +266,36 @@ function playStream(url) {
   errorMsg.classList.remove('show');
   loading.classList.add('show');
 
+  // We use a small timeout so it doesn't hang forever on dead links
+  let timeout = setTimeout(() => {
+    if (loading.classList.contains('show')) handleError();
+  }, 8000);
+
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = url;
-    video.play().then(() => loading.classList.remove('show')).catch(handleError);
+    video.play().then(() => {
+      clearTimeout(timeout);
+      loading.classList.remove('show');
+    }).catch(handleError);
   } else if (Hls.isSupported()) {
-    hls = new Hls({ maxBufferLength: 20, manifestLoadingTimeOut: 10000 });
+    hls = new Hls({ maxBufferLength: 15, manifestLoadingTimeOut: 8000 });
     hls.loadSource(url);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      video.play().then(() => loading.classList.remove('show')).catch(handleError);
+      video.play().then(() => {
+        clearTimeout(timeout);
+        loading.classList.remove('show');
+      }).catch(handleError);
     });
-    hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) handleError(); });
-  } else { handleError(); }
-
-  setTimeout(() => {
-    if (loading.classList.contains('show') && video.readyState < 2) handleError();
-  }, 15000);
+    hls.on(Hls.Events.ERROR, (event, data) => { 
+      if (data.fatal) {
+        clearTimeout(timeout);
+        handleError(); 
+      }
+    });
+  } else { 
+    handleError(); 
+  }
 }
 
 function handleError() {
