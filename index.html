@@ -11,30 +11,32 @@
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a1128; color: #fff; overflow-x: hidden; }
 
-  .header { position: sticky; top: 0; z-index: 100; background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); padding: 12px 16px; border-bottom: 1px solid #1a2a5c; display: flex; align-items: center; gap: 15px; }
-  .header img { height: 45px; width: 45px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); border: 2px solid #d4af37; }
-  .header h1 { font-size: 20px; font-weight: 800; color: #d4af37; letter-spacing: 1px; }
+  /* Header & Search */
+  .header { position: sticky; top: 0; z-index: 100; background: rgba(10, 17, 40, 0.95); backdrop-filter: blur(10px); padding: 12px 16px; border-bottom: 1px solid #1a2a5c; display: flex; flex-direction: column; gap: 12px; }
+  .top-row { display: flex; align-items: center; gap: 15px; }
+  .top-row img { height: 40px; width: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); border: 2px solid #d4af37; }
+  .top-row h1 { font-size: 20px; font-weight: 800; color: #d4af37; letter-spacing: 1px; }
   
+  /* Search Bar */
+  .search-box { width: 100%; padding: 10px 15px; border-radius: 20px; border: 1px solid #1a2a5c; background: #11224e; color: white; font-size: 14px; outline: none; }
+  .search-box::placeholder { color: #8899bb; }
+
   .tabs-container { padding: 10px 16px 0; background: #0a1128; }
-  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; background: #11224e; color: #8899bb; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: 0.2s; }
   .tab.active { background: #d4af37; color: #0a1128; font-weight: bold; }
 
-  /* --- THIS FORCES EXACTLY 3 CHANNELS PER ROW --- */
-  .grid { 
-    display: grid; 
-    grid-template-columns: repeat(3, 1fr); 
-    gap: 10px; 
-    padding: 14px; 
-  }
+  /* 3 Columns Grid */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
   
-  .channel { background: #101e44; border-radius: 10px; padding: 12px 10px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid #1a2a5c; }
+  .channel { background: #101e44; border-radius: 10px; padding: 10px 5px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid #1a2a5c; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
   .channel:active { transform: scale(0.97); background: #162b5e; }
-  .channel img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #0a1128; margin: 0 auto 8px; display: block; }
-  .channel .name { font-size: 12px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 32px; color: #e0e6f8; }
-  .channel .cat { font-size: 10px; color: #8899bb; margin-top: 3px; }
+  .channel img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #0a1128; margin-bottom: 8px; }
+  .channel .name { font-size: 11px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 28px; color: #e0e6f8; }
+  .channel .cat { font-size: 9px; color: #8899bb; margin-top: 4px; text-transform: uppercase; }
 
+  /* Player */
   .player-overlay { position: fixed; inset: 0; z-index: 200; background: #000; display: none; flex-direction: column; }
   .player-overlay.open { display: flex; }
   .player-top { display: flex; align-items: center; padding: 12px 16px; background: rgba(10, 17, 40, 0.9); gap: 12px; }
@@ -53,14 +55,18 @@
   .spinner { width: 36px; height: 36px; border: 3px solid #1a2a5c; border-top-color: #d4af37; border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   
-  .empty { text-align: center; padding: 60px 20px; color: #8899bb; font-size: 14px; }
+  .empty { text-align: center; padding: 60px 20px; color: #8899bb; font-size: 14px; grid-column: span 3; }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <img src="logo.jpg" alt="Logo">
-  <h1>HAWRAMAN TV</h1>
+  <div class="top-row">
+    <img src="logo.jpg" alt="Logo">
+    <h1>HAWRAMAN TV</h1>
+  </div>
+  <!-- NEW SEARCH BAR -->
+  <input type="text" id="searchInput" class="search-box" placeholder="Search channels or movies...">
 </div>
 
 <div class="tabs-container">
@@ -68,7 +74,6 @@
 </div>
 
 <div class="grid" id="grid"></div>
-<div class="empty" id="empty" style="display:none;">Loading channels...</div>
 
 <div class="player-overlay" id="overlay">
   <div class="player-top">
@@ -91,15 +96,17 @@ const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
   { url: 'https://iptv-org.github.io/iptv/categories/news.m3u', label: 'News' },
   { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
-  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' },
+  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' }, // Worldwide Movies
   { url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', label: 'Kids' },
   { url: 'https://iptv-org.github.io/iptv/categories/music.m3u', label: 'Music' }
 ];
 
 let channels = [];
 let activeTab = 'All';
+let searchQuery = '';
 let hls = null;
 let currentChannel = null;
+
 const video = document.getElementById('video');
 const overlay = document.getElementById('overlay');
 const loading = document.getElementById('loading');
@@ -122,11 +129,8 @@ function parseM3U(text, fallbackLabel) {
       const commaIdx = line.lastIndexOf(',');
       current.name = commaIdx > -1 ? line.substring(commaIdx + 1).trim() : 'Unknown';
       current.logo = attrs['tvg-logo'] || '';
-      
-      // FIX: Clean up long category names. If it says "News;Public", it will just grab "News"
       let rawCat = attrs['group-title'] || fallbackLabel;
       current.group = rawCat.split(';')[0]; 
-      
     } else if (!line.startsWith('#') && current) {
       current.url = line;
       if (current.url.startsWith('http')) result.push(current);
@@ -137,8 +141,8 @@ function parseM3U(text, fallbackLabel) {
 }
 
 async function loadAll() {
-  const emptyEl = document.getElementById('empty');
-  emptyEl.style.display = 'block';
+  document.getElementById('grid').innerHTML = '<div class="empty">Loading channels...</div>';
+  
   for (const pl of PLAYLISTS) {
     try {
       const res = await fetch(pl.url);
@@ -159,19 +163,14 @@ async function loadAll() {
 
   channels.sort((a, b) => a.name.localeCompare(b.name));
 
-  emptyEl.style.display = 'none';
   renderTabs();
   renderGrid();
 }
 
 function renderTabs() {
   const tabsEl = document.getElementById('tabs');
-  
-  // We now grab the unique categories dynamically after cleaning them up
   const uniqueCats = [...new Set(channels.map(ch => ch.sourceLabel))].sort();
-  
-  // Put the main ones first, then the rest alphabetically
-  const priority = ['Kurdish', 'News', 'Sports', 'Movies', 'Kids', 'Music'];
+  const priority = ['Kurdish', 'Movies', 'News', 'Sports', 'Kids', 'Music'];
   const sortedCats = ['All', ...priority.filter(c => uniqueCats.includes(c)), ...uniqueCats.filter(c => !priority.includes(c))];
   
   tabsEl.innerHTML = '';
@@ -179,7 +178,7 @@ function renderTabs() {
     const btn = document.createElement('button');
     btn.className = 'tab' + (cat === activeTab ? ' active' : '');
     btn.textContent = cat;
-    btn.onclick = () => { activeTab = cat; renderTabs(); renderGrid(); };
+    btn.onclick = () => { activeTab = cat; renderGrid(); };
     tabsEl.appendChild(btn);
   });
 }
@@ -187,10 +186,21 @@ function renderTabs() {
 function renderGrid() {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
-  const filtered = activeTab === 'All' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
   
+  // Filter by Tab AND Search Bar
+  let filtered = activeTab === 'All' ? channels : channels.filter(ch => ch.sourceLabel === activeTab);
+  
+  if (searchQuery) {
+    filtered = filtered.filter(ch => ch.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  }
+
+  // Update Active Tab colors
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent === activeTab);
+  });
+
   if (filtered.length === 0) {
-    grid.innerHTML = '<div class="empty">No channels in this category.</div>';
+    grid.innerHTML = '<div class="empty">No channels found.</div>';
     return;
   }
   
@@ -200,22 +210,32 @@ function renderGrid() {
     const div = document.createElement('div');
     div.className = 'channel';
     div.onclick = () => openChannel(ch);
+    
     const img = document.createElement('img');
     img.src = ch.logo || placeholder;
     img.onerror = () => { img.src = placeholder; };
     img.loading = 'lazy';
+    
     const name = document.createElement('div');
     name.className = 'name';
     name.textContent = ch.name;
+    
     const cat = document.createElement('div');
     cat.className = 'cat';
     cat.textContent = ch.sourceLabel;
+    
     div.appendChild(img);
     div.appendChild(name);
     div.appendChild(cat);
     grid.appendChild(div);
   });
 }
+
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderGrid();
+});
 
 function openChannel(ch) {
   currentChannel = ch;
@@ -276,4 +296,3 @@ loadAll();
 </script>
 </body>
 </html>
-
