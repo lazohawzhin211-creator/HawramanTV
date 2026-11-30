@@ -11,7 +11,7 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   
-  /* Updated to Dark Navy Blue Background */
+  /* Dark Navy Blue Background */
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a1128; color: #fff; overflow-x: hidden; }
 
   /* Header with Hawraman Logo */
@@ -27,7 +27,7 @@
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 14px; }
   
-  /* Channel cards with a slight navy tint */
+  /* Channel cards with a navy tint */
   .channel { background: #101e44; border-radius: 10px; padding: 12px 10px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid #1a2a5c; }
   .channel:active { transform: scale(0.97); background: #162b5e; }
   .channel img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #0a1128; margin: 0 auto 8px; display: block; }
@@ -58,7 +58,6 @@
 <body>
 
 <div class="header">
-  <!-- Displays your uploaded logo.jpg -->
   <img src="logo.jpg" alt="Logo">
   <h1>HAWRAMAN TV</h1>
 </div>
@@ -89,7 +88,10 @@
 <script>
 const PLAYLISTS = [
   { url: 'https://iptv-org.github.io/iptv/languages/kur.m3u', label: 'Kurdish' },
-  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' }
+  { url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', label: 'Sports' },
+  // Added some extra global categories so you have News and Movies!
+  { url: 'https://iptv-org.github.io/iptv/categories/news.m3u', label: 'News' },
+  { url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', label: 'Movies' }
 ];
 
 let channels = [];
@@ -118,7 +120,10 @@ function parseM3U(text, fallbackLabel) {
       const commaIdx = line.lastIndexOf(',');
       current.name = commaIdx > -1 ? line.substring(commaIdx + 1).trim() : 'Unknown';
       current.logo = attrs['tvg-logo'] || '';
+      
+      // This line now reads the category from the M3U file directly! 
       current.group = attrs['group-title'] || fallbackLabel;
+      
     } else if (!line.startsWith('#') && current) {
       current.url = line;
       if (current.url.startsWith('http')) result.push(current);
@@ -137,16 +142,29 @@ async function loadAll() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
       const parsed = parseM3U(text, pl.label);
-      parsed.forEach(ch => { ch.sourceLabel = pl.label; });
+      parsed.forEach(ch => { 
+        // We use the group-title (e.g. "News", "Sports") as the tab name
+        ch.sourceLabel = ch.group; 
+      });
       channels = channels.concat(parsed);
     } catch (e) { console.warn('Failed', pl.url, e); }
   }
+  
+  // Remove duplicates
   const seen = new Set();
   channels = channels.filter(ch => {
     if (seen.has(ch.url)) return false;
     seen.add(ch.url);
     return true;
   });
+
+  // Sort so Kurdish channels are easier to find
+  channels.sort((a, b) => {
+    if (a.sourceLabel === 'Kurdish' && b.sourceLabel !== 'Kurdish') return -1;
+    if (b.sourceLabel === 'Kurdish' && a.sourceLabel !== 'Kurdish') return 1;
+    return a.name.localeCompare(b.name);
+  });
+
   emptyEl.style.display = 'none';
   renderTabs();
   renderGrid();
